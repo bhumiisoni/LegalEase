@@ -1,0 +1,349 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account and application preferences for LegalEase AI.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth user UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name.",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified account email address.",
+          "maxLength": 254
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["en", "hi"],
+          "description": "Default response language (English or Hindi).",
+          "maxLength": 10
+        },
+        "indianContextDefault": {
+          "type": "boolean",
+          "description": "Whether Indian legal context is enabled by default."
+        },
+        "ocrAutoFallback": {
+          "type": "boolean",
+          "description": "Whether scanned PDFs automatically use Gemini OCR fallback."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "preferredLanguage",
+        "indianContextDefault",
+        "ocrAutoFallback",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LegalDocument": {
+      "title": "LegalDocument",
+      "description": "Analyzed legal document metadata, extracted text, overview, summary, clauses, and risk observations.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "fileType": {
+          "type": "string",
+          "enum": ["pdf", "docx"],
+          "maxLength": 10
+        },
+        "fileSize": {
+          "type": "integer"
+        },
+        "pageCount": {
+          "type": "integer"
+        },
+        "usedOcr": {
+          "type": "boolean"
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "hi"],
+          "maxLength": 10
+        },
+        "extractedText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180000
+        },
+        "overview": {
+          "type": "object",
+          "description": "Structured document overview including type, purpose, parties, dates, and obligations."
+        },
+        "simpleSummary": {
+          "type": "string",
+          "maxLength": 30000
+        },
+        "importantClauses": {
+          "type": "array",
+          "description": "Bounded list of up to 30 extracted important clauses."
+        },
+        "riskAnalysis": {
+          "type": "array",
+          "description": "Bounded list of up to 30 preliminary risk observations."
+        },
+        "chunkCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "fileName",
+        "fileType",
+        "fileSize",
+        "pageCount",
+        "usedOcr",
+        "language",
+        "extractedText",
+        "overview",
+        "simpleSummary",
+        "importantClauses",
+        "riskAnalysis",
+        "chunkCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DocumentChunk": {
+      "title": "DocumentChunk",
+      "description": "Indexed text chunk belonging to a LegalDocument for grounded RAG retrieval.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "documentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "chunkIndex": {
+          "type": "integer"
+        },
+        "pageNumber": {
+          "type": "integer"
+        },
+        "sectionTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 12000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "documentId",
+        "userId",
+        "chunkIndex",
+        "pageNumber",
+        "sectionTitle",
+        "content",
+        "createdAt"
+      ]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "User legal Q&A or general legal assistant conversation thread.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["document", "general"],
+          "maxLength": 20
+        },
+        "documentId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "documentTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "hi"],
+          "maxLength": 10
+        },
+        "messageCount": {
+          "type": "integer"
+        },
+        "lastMessagePreview": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "mode",
+        "documentId",
+        "documentTitle",
+        "language",
+        "messageCount",
+        "lastMessagePreview",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual turn in a Conversation subcollection.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "conversationId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"],
+          "maxLength": 20
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30000
+        },
+        "citations": {
+          "type": "array",
+          "description": "Bounded list of up to 10 cited page/section references."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "conversationId",
+        "userId",
+        "role",
+        "content",
+        "citations",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user settings and profile scoped strictly to owner."
+    },
+    "/documents/{documentId}": {
+      "schema": { "$ref": "#/entities/LegalDocument" },
+      "description": "Uploaded and analyzed legal documents scoped strictly to owner."
+    },
+    "/documents/{documentId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/DocumentChunk" },
+      "description": "RAG text chunks belonging to an owner's legal document."
+    },
+    "/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Legal Q&A and general chatbot threads scoped strictly to owner."
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages inside an owner's conversation."
+    }
+  }
+}

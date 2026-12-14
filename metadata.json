@@ -1,0 +1,8 @@
+{
+  "name": "LegalEase AI",
+  "description": "Intelligent legal document assistant powered by Google Gemini API. Upload PDF/DOCX contracts for plain-language summaries, clause explanations, preliminary risk observations, bilingual English & Hindi Q&A, and legal terminology guidance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

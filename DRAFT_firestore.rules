@@ -1,0 +1,296 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isValidLanguage(lang) {
+      return lang is string && lang in ['en', 'hi'];
+    }
+
+    // Validation blueprint: UserProfile
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'preferredLanguage',
+          'indianContextDefault', 'ocrAutoFallback', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'preferredLanguage',
+          'indianContextDefault', 'ocrAutoFallback', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == uid
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && isValidLanguage(data.preferredLanguage)
+        && data.indianContextDefault is bool
+        && data.ocrAutoFallback is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: LegalDocument
+    function isValidDocument(data, docId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'title', 'fileName', 'fileType', 'fileSize',
+          'pageCount', 'usedOcr', 'language', 'extractedText', 'overview',
+          'simpleSummary', 'importantClauses', 'riskAnalysis', 'chunkCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'title', 'fileName', 'fileType', 'fileSize',
+          'pageCount', 'usedOcr', 'language', 'extractedText', 'overview',
+          'simpleSummary', 'importantClauses', 'riskAnalysis', 'chunkCount',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == docId
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 255
+        && data.fileType is string && data.fileType in ['pdf', 'docx']
+        && data.fileSize is int && data.fileSize > 0 && data.fileSize <= 20971520
+        && data.pageCount is int && data.pageCount >= 1 && data.pageCount <= 500
+        && data.usedOcr is bool
+        && isValidLanguage(data.language)
+        && data.extractedText is string && data.extractedText.size() >= 1 && data.extractedText.size() <= 180000
+        && data.overview is map
+        && data.simpleSummary is string && data.simpleSummary.size() <= 30000
+        && data.importantClauses is list && data.importantClauses.size() <= 30
+        && (data.importantClauses.size() == 0 || data.importantClauses[0] is map)
+        && data.riskAnalysis is list && data.riskAnalysis.size() <= 30
+        && (data.riskAnalysis.size() == 0 || data.riskAnalysis[0] is map)
+        && data.chunkCount is int && data.chunkCount >= 0 && data.chunkCount <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: DocumentChunk
+    function isValidDocumentChunk(data, documentId, chunkId) {
+      return data.keys().hasAll([
+          'id', 'documentId', 'userId', 'chunkIndex', 'pageNumber',
+          'sectionTitle', 'content', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'documentId', 'userId', 'chunkIndex', 'pageNumber',
+          'sectionTitle', 'content', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.id == chunkId
+        && isValidId(data.documentId)
+        && data.documentId == documentId
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.chunkIndex is int && data.chunkIndex >= 0 && data.chunkIndex <= 500
+        && data.pageNumber is int && data.pageNumber >= 1 && data.pageNumber <= 500
+        && data.sectionTitle is string && data.sectionTitle.size() <= 200
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 12000
+        && data.createdAt is timestamp;
+    }
+
+    // Validation blueprint: Conversation
+    function isValidConversation(data, convId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'title', 'mode', 'documentId', 'documentTitle',
+          'language', 'messageCount', 'lastMessagePreview', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'title', 'mode', 'documentId', 'documentTitle',
+          'language', 'messageCount', 'lastMessagePreview', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == convId
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.mode is string && data.mode in ['document', 'general']
+        && data.documentId is string && data.documentId.size() <= 128
+        && data.documentTitle is string && data.documentTitle.size() <= 200
+        && isValidLanguage(data.language)
+        && data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 1000
+        && data.lastMessagePreview is string && data.lastMessagePreview.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: ChatMessage
+    function isValidChatMessage(data, convId, msgId) {
+      return data.keys().hasAll([
+          'id', 'conversationId', 'userId', 'role', 'content', 'citations', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'conversationId', 'userId', 'role', 'content', 'citations', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.id == msgId
+        && isValidId(data.conversationId)
+        && data.conversationId == convId
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.role is string && data.role in ['user', 'assistant']
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 30000
+        && data.citations is list && data.citations.size() <= 10
+        && (data.citations.size() == 0 || data.citations[0] is map)
+        && data.createdAt is timestamp;
+    }
+
+    // Master Gate helpers
+    function isParentDocumentOwner(documentId) {
+      return get(/databases/$(database)/documents/documents/$(documentId)).data.userId == request.auth.uid;
+    }
+
+    function isParentConversationOwner(conversationId) {
+      return get(/databases/$(database)/documents/conversations/$(conversationId)).data.userId == request.auth.uid;
+    }
+
+    // Private User Profiles (PII isolated; no list allowed)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'preferredLanguage', 'indianContextDefault', 'ocrAutoFallback', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId);
+    }
+
+    // Analyzed Legal Documents
+    match /documents/{documentId} {
+      allow get: if isSignedIn() && isValidId(documentId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(documentId)
+        && isValidDocument(incoming(), documentId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(documentId)
+        && existing().userId == request.auth.uid
+        && isValidDocument(incoming(), documentId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(documentId) && existing().userId == request.auth.uid;
+
+      // Document Chunks Subcollection (Master Gate)
+      match /chunks/{chunkId} {
+        allow get: if isSignedIn()
+          && isValidId(documentId)
+          && isValidId(chunkId)
+          && existing().userId == request.auth.uid
+          && isParentDocumentOwner(documentId);
+        allow list: if isSignedIn()
+          && isValidId(documentId)
+          && existing().userId == request.auth.uid
+          && isParentDocumentOwner(documentId);
+        allow create: if isVerifiedUser()
+          && isValidId(documentId)
+          && isValidId(chunkId)
+          && isValidDocumentChunk(incoming(), documentId, chunkId)
+          && incoming().createdAt == request.time
+          && isParentDocumentOwner(documentId);
+        allow update: if false;
+        allow delete: if isVerifiedUser()
+          && isValidId(documentId)
+          && isValidId(chunkId)
+          && existing().userId == request.auth.uid
+          && isParentDocumentOwner(documentId);
+      }
+    }
+
+    // Conversations
+    match /conversations/{conversationId} {
+      allow get: if isSignedIn() && isValidId(conversationId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(conversationId)
+        && isValidConversation(incoming(), conversationId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(conversationId)
+        && existing().userId == request.auth.uid
+        && isValidConversation(incoming(), conversationId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().mode == existing().mode
+        && incoming().documentId == existing().documentId
+        && incoming().documentTitle == existing().documentTitle
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'messageCount', 'lastMessagePreview', 'language', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(conversationId) && existing().userId == request.auth.uid;
+
+      // Chat Messages Subcollection (Master Gate)
+      match /messages/{messageId} {
+        allow get: if isSignedIn()
+          && isValidId(conversationId)
+          && isValidId(messageId)
+          && existing().userId == request.auth.uid
+          && isParentConversationOwner(conversationId);
+        allow list: if isSignedIn()
+          && isValidId(conversationId)
+          && existing().userId == request.auth.uid
+          && isParentConversationOwner(conversationId);
+        allow create: if isVerifiedUser()
+          && isValidId(conversationId)
+          && isValidId(messageId)
+          && isValidChatMessage(incoming(), conversationId, messageId)
+          && incoming().createdAt == request.time
+          && isParentConversationOwner(conversationId);
+        allow update: if false;
+        allow delete: if isVerifiedUser()
+          && isValidId(conversationId)
+          && isValidId(messageId)
+          && existing().userId == request.auth.uid
+          && isParentConversationOwner(conversationId);
+      }
+    }
+  }
+}
